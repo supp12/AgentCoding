@@ -1,0 +1,7 @@
+skill/
+.env
+SupabaseInit/
+seed_*.sql
+seed_*.json
+run_seed.ps1
+seed_db.ps1

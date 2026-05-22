@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>supp12 | GitHub 個人作品集與專案展示</title>
+    <!-- 引入 Outfit 與 JetBrains Mono 字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================================================
+           全域變數與重設 (Theme Tokens & Resets)
+           ========================================================================== */
+        :root {
+            --bg-dark: #070913;
+            --bg-card: rgba(15, 23, 42, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.2);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            
+            /* 霓虹主題色 */
+            --color-tetris: #8b5cf6;      /* 遊戲極客紫 */
+            --color-tetris-glow: rgba(139, 92, 246, 0.35);
+            --color-steam: #0284c7;       /* 經典 Steam 藍 */
+            --color-steam-glow: rgba(2, 132, 199, 0.35);
+            --color-ml: #0d9488;          /* 數據科技青 */
+            --color-ml-glow: rgba(13, 148, 136, 0.35);
+            
+            --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* HTML5 Canvas 動態背景 */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* 捲軸美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090b16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* ==========================================================================
+           版面配置與容器 (Layout)
+           ========================================================================== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* ==========================================================================
+           頂部個人檔案名牌 (GitHub Profile Widget)
+           ========================================================================== */
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 60px;
+            perspective: 1000px;
+        }
+
+        .profile-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 850px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+
+        .profile-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 30px 60px rgba(139, 92, 246, 0.1);
+            transform: translateY(-4px);
+        }
+
+        /* 背景流光裝飾 */
+        .profile-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+        }
+
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            object-fit: cover;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            transition: var(--transition-smooth);
+        }
+
+        .profile-card:hover .avatar {
+            border-color: var(--color-tetris);
+            transform: scale(1.05) rotate(5deg);
+            box-shadow: 0 0 25px var(--color-tetris-glow);
+        }
+
+        .online-dot {
+            position: absolute;
+            bottom: 4px;
+            right: 8px;
+            width: 16px;
+            height: 16px;
+            background-color: #10b981;
+            border: 3px solid #0f172a;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .profile-name {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 40%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .profile-handle {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--color-tetris);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.1);
+            padding: 4px 12px;
+            border-radius: 99px;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .profile-bio {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+
+        /* GitHub 數據統計列 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 25px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+
+        /* ==========================================================================
+           技能分佈區塊 (Skills Graph)
+           ========================================================================== */
+        .skills-section {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 30px;
+            margin-bottom: 60px;
+        }
+
+        .skills-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .skills-title::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: linear-gradient(to bottom, var(--color-tetris), var(--color-ml));
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .skills-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .skill-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .skill-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .skill-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .skill-percent {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 99px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            width: 0; /* JS 動態填滿 */
+            transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0.15), transparent);
+        }
+
+        /* ==========================================================================
+           專案卡片展示區 (Projects Showcase Grid)
+           ========================================================================== */
+        .section-headline {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 35px;
+            letter-spacing: -0.5px;
+            text-align: left;
+            position: relative;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 40px;
+        }
+
+        /* 專案卡片主體 */
+        .project-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 28px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: row; /* 桌機橫向排列 */
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.3);
+            transition: var(--transition-smooth);
+            position: relative;
+        }
+
+        @media (max-width: 968px) {
+            .project-card {
+                flex-direction: column; /* 手機直向排列 */
+            }
+        }
+
+        /* 卡片懸停主題色邊框發光 */
+        .project-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 28px;
+            border: 2px solid transparent;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        /* 專案特定主題 Hover 效果 */
+        .project-card[data-theme="tetris"]:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(139, 92, 246, 0.15);
+        }
+        .project-card[data-theme="tetris"]:hover::after {
+            border-color: var(--color-tetris);
+        }
+
+        .project-card[data-theme="steam"]:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(2, 132, 199, 0.15);
+        }
+        .project-card[data-theme="steam"]:hover::after {
+            border-color: var(--color-steam);
+        }
+
+        .project-card[data-theme="ml"]:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px rgba(13, 148, 136, 0.15);
+        }
+        .project-card[data-theme="ml"]:hover::after {
+            border-color: var(--color-ml);
+        }
+
+        /* 專案左側縮圖 (或頂部) */
+        .project-img-wrapper {
+            width: 40%;
+            min-height: 320px;
+            position: relative;
+            overflow: hidden;
+            background: #0f1322;
+        }
+
+        @media (max-width: 968px) {
+            .project-img-wrapper {
+                width: 100%;
+                height: 240px;
+                min-height: auto;
+            }
+        }
+
+        .project-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .project-card:hover .project-img {
+            transform: scale(1.08);
+        }
+
+        /* 霓虹遮罩疊加 */
+        .project-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to right, transparent 30%, rgba(7, 9, 19, 0.95) 100%);
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        @media (max-width: 968px) {
+            .project-overlay {
+                background: linear-gradient(to bottom, transparent 30%, rgba(7, 9, 19, 0.95) 100%);
+            }
+        }
+
+        .project-card:hover .project-overlay {
+            opacity: 0.8;
+        }
+
+        /* 專案右側內文資訊 */
+        .project-info {
+            width: 60%;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @media (max-width: 968px) {
+            .project-info {
+                width: 100%;
+                padding: 30px;
+            }
+        }
+
+        .project-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+        
+        .project-card[data-theme="tetris"] .project-badge { color: var(--color-tetris); }
+        .project-card[data-theme="steam"] .project-badge { color: var(--color-steam); }
+        .project-card[data-theme="ml"] .project-badge { color: var(--color-ml); }
+
+        .project-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+            letter-spacing: -0.5px;
+        }
+
+        .project-description {
+            color: var(--text-secondary);
+            font-size: 1.02rem;
+            margin-bottom: 25px;
+        }
+
+        /* 技術標籤 (Tech Tags) */
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: #cbd5e1;
+            transition: var(--transition-smooth);
+        }
+
+        .project-card:hover .tag {
+            border-color: rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* 卡片按鈕列 */
+        .project-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-primary {
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .project-card[data-theme="tetris"] .btn-primary {
+            background: var(--color-tetris);
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+        .project-card[data-theme="tetris"] .btn-primary:hover {
+            background: #7c3aed;
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .project-card[data-theme="steam"] .btn-primary {
+            background: var(--color-steam);
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
+        }
+        .project-card[data-theme="steam"] .btn-primary:hover {
+            background: #0270a5;
+            box-shadow: 0 6px 20px rgba(2, 132, 199, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .project-card[data-theme="ml"] .btn-primary {
+            background: var(--color-ml);
+            box-shadow: 0 4px 15px rgba(13, 148, 136, 0.3);
+        }
+        .project-card[data-theme="ml"] .btn-primary:hover {
+            background: #0f766e;
+            box-shadow: 0 6px 20px rgba(13, 148, 136, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* ==========================================================================
+           可摺疊的專案細節抽屜 (Collapsible Project Detail Drawer)
+           ========================================================================== */
+        .detail-drawer {
+            max-height: 0;
+            overflow: hidden;
+            background: rgba(9, 11, 22, 0.5);
+            border-top: 0px solid transparent;
+            transition: max-height 0.5s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease;
+        }
+
+        .detail-drawer.open {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            /* max-height 由 JS 計算動態填入 */
+        }
+
+        .drawer-content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 850px) {
+            .drawer-content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+                padding: 30px;
+            }
+        }
+
+        /* 檔案樹狀圖 */
+        .file-tree-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .tree-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-tree {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            list-style: none;
+        }
+
+        .tree-node {
+            margin-left: 20px;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .tree-node::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 0px;
+            width: 8px;
+            height: 12px;
+            border-left: 1px solid rgba(255, 255, 255, 0.15);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .tree-node.is-dir > span {
+            color: #38bdf8;
+            font-weight: 600;
+        }
+
+        .tree-node.is-file > span {
+            color: #e2e8f0;
+        }
+
+        .tree-node .file-desc {
+            color: #64748b;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        /* 專案亮點特色區 */
+        .highlights-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .hl-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .hl-list {
+            list-style: none;
+        }
+
+        .hl-item {
+            position: relative;
+            padding-left: 28px;
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+            font-size: 0.98rem;
+        }
+
+        .hl-item::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            top: 0;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .project-card[data-theme="tetris"] .hl-item::before { color: var(--color-tetris); }
+        .project-card[data-theme="steam"] .hl-item::before { color: var(--color-steam); }
+        .project-card[data-theme="ml"] .hl-item::before { color: var(--color-ml); }
+
+        /* ==========================================================================
+           頁尾 (Footer)
+           ========================================================================== */
+        footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 40px 20px;
+            text-align: center;
+            margin-top: 80px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.9rem;
+        }
+
+        footer p {
+            margin-bottom: 10px;
+        }
+
+        footer a {
+            color: var(--color-tetris);
+            text-decoration: none;
+            transition: var(--transition-smooth);
+        }
+
+        footer a:hover {
+            color: #c084fc;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HTML5 Canvas 動態背景 -->
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="container">
+        
+        <!-- ==========================================================================
+             頂部個人檔案名牌
+             ========================================================================== -->
+        <header>
+            <div class="profile-card">
+                <div class="avatar-container">
+                    <img src="https://avatars.githubusercontent.com/u/131831910?v=4" alt="supp12 Avatar" class="avatar">
+                    <div class="online-dot"></div>
+                </div>
+                <h1 class="profile-name">supp12</h1>
+                <span class="profile-handle">@supp12</span>
+                <p class="profile-bio">
+                    全端網頁設計師 & 資料科學探索者。熱衷於運用程式碼將想像力化為實作，專注於機器學習研究、AI 代理人協作，以及精緻的前端切版工藝。
+                </p>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-val">3</div>
+                        <div class="stat-label">公開儲存庫</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-val">0</div>
+                        <div class="stat-label">追蹤者</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-val">Explore</div>
+                        <div class="stat-label">極客精神</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==========================================================================
+             技能分佈雷達區
+             ========================================================================== -->
+        <section class="skills-section">
+            <h2 class="skills-title">核心技能分佈與掌握</h2>
+            <div class="skills-grid">
+                <div class="skill-item">
+                    <div class="skill-info">
+                        <span class="skill-name">機器學習與資料科學 (Python, Jupyter, Weka)</span>
+                        <span class="skill-percent">45%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" data-percent="45%" style="background: linear-gradient(90deg, var(--color-ml), #2dd4bf);"></div>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-info">
+                        <span class="skill-name">網頁前端架構與切版工藝 (HTML, CSS3, RWD)</span>
+                        <span class="skill-percent">35%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" data-percent="35%" style="background: linear-gradient(90deg, var(--color-steam), #38bdf8);"></div>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-info">
+                        <span class="skill-name">動態遊戲邏輯與 AI 代理協作 (JavaScript)</span>
+                        <span class="skill-percent">20%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" data-percent="20%" style="background: linear-gradient(90deg, var(--color-tetris), #f472b6);"></div>
+                    </div>
+                </div>
+                <div class="skill-item">
+                    <div class="skill-info">
+                        <span class="skill-name">版本控制與團隊協同 (Git / GitHub)</span>
+                        <span class="skill-percent">Essential</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" data-percent="100%" style="background: linear-gradient(90deg, #64748b, #cbd5e1);"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================================================
+             專案卡片展示標題
+             ========================================================================== -->
+        <h2 class="section-headline">GitHub 精選儲存庫介紹</h2>
+
+        <!-- ==========================================================================
+             專案 1: -Agentic-Coding-
+             ========================================================================== -->
+        <div class="projects-grid">
+            <div class="project-card" data-theme="tetris">
+                <div class="project-img-wrapper">
+                    <!-- 使用 AI 生成的俄羅斯方塊概念圖 -->
+                    <img src="tetris_preview.png" alt="Agentic Coding Tetris Preview" class="project-img">
+                    <div class="project-overlay"></div>
+                </div>
+                <div class="project-info">
+                    <span class="project-badge">AI 代理人協同 / JavaScript 遊戲</span>
+                    <h3 class="project-title">-Agentic-Coding-</h3>
+                    <p class="project-description">
+                        展示現代 AI 協作軟體工程（Agentic Coding）的典範專案。利用 AI 代理人從零開始開發出的一款經典且流暢的俄羅斯方塊 (Tetris) 遊戲，專案內完整保留了開發歷程、任務清單與實作報告。
+                    </p>
+                    <div class="tech-tags">
+                        <span class="tag">JavaScript (ES6)</span>
+                        <span class="tag">HTML5 Canvas</span>
+                        <span class="tag">CSS Grid/Flexbox</span>
+                        <span class="tag">Agentic Engineering</span>
+                    </div>
+                    <div class="project-actions">
+                        <a href="https://github.com/supp12/-Agentic-Coding-" target="_blank" class="btn btn-primary">前往 GitHub 儲存庫</a>
+                        <button class="btn btn-outline toggle-btn" onclick="toggleDrawer('drawer-tetris')">詳細檔案與亮點</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 摺疊細節: -Agentic-Coding- -->
+            <div id="drawer-tetris" class="detail-drawer">
+                <div class="drawer-content">
+                    <div class="file-tree-container">
+                        <div class="tree-title">📂 專案檔案結構樹</div>
+                        <ul class="file-tree">
+                            <li class="tree-node is-dir"><span>tetris/</span><span class="file-desc">(遊戲主目錄)</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>index.html</span><span class="file-desc">- 遊戲畫布與結構</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>game.js</span><span class="file-desc">- 物理碰撞與消行核心邏輯</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>style.css</span><span class="file-desc">- 遊戲介面與 UI 樣式</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>demo.webp</span><span class="file-desc">- 俄羅斯方塊操作展示圖</span></li>
+                            <li class="tree-node is-file"><span>implementation_plan.md</span><span class="file-desc">- AI 開發計畫書</span></li>
+                            <li class="tree-node is-file"><span>task.md</span><span class="file-desc">- 任務執行追蹤表</span></li>
+                            <li class="tree-node is-file"><span>walkthrough.md</span><span class="file-desc">- 開發驗證與成果報告</span></li>
+                        </ul>
+                    </div>
+                    <div class="highlights-container">
+                        <h4 class="hl-title">🌟 專案核心特色</h4>
+                        <ul class="hl-list">
+                            <li class="hl-item">**人機協同開發**：全面使用 AI 代理人進行規劃、實作與自我偵錯，為現代開發流程的探索之作。</li>
+                            <li class="hl-item">**流暢物理操控**：高度最佳化的 Canvas 繪圖機制，支援順暢的方塊旋轉、左右平移與快速下落。</li>
+                            <li class="hl-item">**完善架構設計**：程式碼模組化，遊戲邏輯 (JS) 與畫面外觀 (CSS) 徹底分離，便於擴充二次開發。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================================
+                 專案 2: html (Steam 首頁仿製)
+                 ========================================================================== -->
+            <div class="project-card" data-theme="steam">
+                <div class="project-img-wrapper">
+                    <!-- 使用 AI 生成的 Steam 概念圖 -->
+                    <img src="steam_preview.png" alt="Steam Web Replica Preview" class="project-img">
+                    <div class="project-overlay"></div>
+                </div>
+                <div class="project-info">
+                    <span class="project-badge">前端工藝 / 靜態網頁仿製</span>
+                    <h3 class="project-title">html</h3>
+                    <p class="project-description">
+                        本專案以全球知名數位遊戲發行平台 **Steam 首頁** 為對象進行深度前端仿切。完美還原了 Steam 精緻的灰藍色調質感、多欄位複合排版，並透過 jQuery 與 Flexslider 實現了動態輪播效果。
+                    </p>
+                    <div class="tech-tags">
+                        <span class="tag">HTML5</span>
+                        <span class="tag">CSS3 (Flexbox/Grid)</span>
+                        <span class="tag">jQuery</span>
+                        <span class="tag">Flexslider 插件</span>
+                        <span class="tag">RWD 自適應</span>
+                    </div>
+                    <div class="project-actions">
+                        <a href="https://github.com/supp12/html" target="_blank" class="btn btn-primary">前往 GitHub 儲存庫</a>
+                        <button class="btn btn-outline toggle-btn" onclick="toggleDrawer('drawer-steam')">詳細檔案與亮點</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 摺疊細節: html -->
+            <div id="drawer-steam" class="detail-drawer">
+                <div class="drawer-content">
+                    <div class="file-tree-container">
+                        <div class="tree-title">📂 專案檔案結構樹</div>
+                        <ul class="file-tree">
+                            <li class="tree-node is-file"><span>final.html</span><span class="file-desc">- 仿製 Steam 平台首頁的主入口</span></li>
+                            <li class="tree-node is-dir"><span>png/</span><span class="file-desc">- 儲存 Steam 專屬按鈕與小圖標</span></li>
+                            <li class="tree-node is-file"><span>final.jpg</span><span class="file-desc">- 頂部大型看板宣傳圖資源</span></li>
+                            <li class="tree-node is-file"><span>final(2).jpg</span><span class="file-desc">- 遊戲海報與精選推廣圖</span></li>
+                            <li class="tree-node is-file"><span>final(3).jpg</span><span class="file-desc">- 底部促銷活動海報圖資源</span></li>
+                        </ul>
+                    </div>
+                    <div class="highlights-container">
+                        <h4 class="hl-title">🌟 專案核心特色</h4>
+                        <ul class="hl-list">
+                            <li class="hl-item">**超高還原度**：針對字型大小、字距、背景微透明漸層及圓角細節進行深度還原，極致重現官方氛圍。</li>
+                            <li class="hl-item">**動態輪播看板**：整合 `flexslider.js` 開源輪播插件，提供順暢且支援觸控滑動的遊戲輪播橫幅。</li>
+                            <li class="hl-item">**優雅的 Flexbox 佈局**：完全棄用舊式 layout，改用現代 CSS Flexbox 進行網頁區塊的對齊與彈性伸縮調適。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================================
+                 專案 3: MachineLearning
+                 ========================================================================== -->
+            <div class="project-card" data-theme="ml">
+                <div class="project-img-wrapper">
+                    <!-- 使用 AI 生成的機器學習概念圖 -->
+                    <img src="ml_preview.png" alt="Machine Learning Study Preview" class="project-img">
+                    <div class="project-overlay"></div>
+                </div>
+                <div class="project-info">
+                    <span class="project-badge">資料科學 / 機器學習演算法</span>
+                    <h3 class="project-title">MachineLearning</h3>
+                    <p class="project-description">
+                        資料科學與機器學習的演算法開發與學術報告寶庫。包含貝氏分類器、SVM 支持向量機、隨機森林及決策樹等多種演算法的從零實作，並針對經典數據集進行預處理與深度模型分析。
+                    </p>
+                    <div class="tech-tags">
+                        <span class="tag">Python</span>
+                        <span class="tag">Jupyter Notebook</span>
+                        <span class="tag">Scikit-Learn</span>
+                        <span class="tag">Weka ML Tool</span>
+                        <span class="tag">Supervised Learning</span>
+                    </div>
+                    <div class="project-actions">
+                        <a href="https://github.com/supp12/MachineLearning" target="_blank" class="btn btn-primary">前往 GitHub 儲存庫</a>
+                        <button class="btn btn-outline toggle-btn" onclick="toggleDrawer('drawer-ml')">詳細檔案與亮點</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 摺疊細節: MachineLearning -->
+            <div id="drawer-ml" class="detail-drawer">
+                <div class="drawer-content">
+                    <div class="file-tree-container">
+                        <div class="tree-title">📂 專案檔案結構樹</div>
+                        <ul class="file-tree">
+                            <li class="tree-node is-file"><span>Bayes.ipynb</span><span class="file-desc">- 貝式定理概率分類器實作</span></li>
+                            <li class="tree-node is-file"><span>SVM.ipynb</span><span class="file-desc">- 支持向量機邊界最大化模型</span></li>
+                            <li class="tree-node is-file"><span>決策樹-iris.ipynb</span><span class="file-desc">- Iris 數據集決策樹分類與圖像化</span></li>
+                            <li class="tree-node is-file"><span>隨機森林-iris.ipynb</span><span class="file-desc">- 隨機森林多重樹集成預測</span></li>
+                            <li class="tree-node is-dir"><span>期末報告/</span><span class="file-desc">(期末大型專題集)</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>K_Means.ipynb</span><span class="file-desc">- K-Means 聚類演算法分析</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>Naive_Bayes_classifier.ipynb</span><span class="file-desc">- 貝氏分類期末研究</span></li>
+                            <li class="tree-node is-file" style="margin-left: 40px;"><span>Support_Vector_Machine.ipynb</span><span class="file-desc">- SVM 核心研究與比較</span></li>
+                            <li class="tree-node is-dir" style="margin-left: 40px;"><span>Weka MNIST</span><span class="file-desc">- Weka 處理 MNIST 手寫數字報告圖表</span></li>
+                        </ul>
+                    </div>
+                    <div class="highlights-container">
+                        <h4 class="hl-title">🌟 專案核心特色</h4>
+                        <ul class="hl-list">
+                            <li class="hl-item">**演算法全覆蓋**：從監督式學習（Bayes、SVM、決策樹）到非監督式學習（K-Means），提供了極具價值的學術筆記。</li>
+                            <li class="hl-item">**資料特徵工程**：包含數據集的特徵提取、縮放、PCA 降維以及混淆矩陣與 ROC 曲線等詳細評估。</li>
+                            <li class="hl-item">**MNIST 深度對比**：使用 Weka 與 Jupyter 工具針對經典 MNIST 數據進行分類建模，包含各模型正確率的極客圖表。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- ==========================================================================
+         頁尾
+         ========================================================================== -->
+    <footer>
+        <p>&copy; 2026 supp12. Built with Web Aesthetics & AI Coding Technology.</p>
+        <p>GitHub Profile: <a href="https://github.com/supp12" target="_blank">github.com/supp12</a></p>
+    </footer>
+
+    <!-- ==========================================================================
+         動態腳本 (Particles Background & Collapsible UI Logic)
+         ========================================================================== -->
+    <script>
+        // 1. HTML5 Canvas 動態粒子背景
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const particleCount = 45;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 1.5 + 0.5;
+                this.speedX = Math.random() * 0.2 - 0.1;
+                this.speedY = Math.random() * 0.2 - 0.1;
+                this.opacity = Math.random() * 0.5 + 0.2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(139, 92, 246, ${this.opacity})`;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        initParticles();
+        animate();
+
+        // 2. 技能進度條加載動畫 (Scroll trigger)
+        window.addEventListener('DOMContentLoaded', () => {
+            const fills = document.querySelectorAll('.progress-fill');
+            // 延遲載入進度條，使填滿效果更為顯著
+            setTimeout(() => {
+                fills.forEach(fill => {
+                    const percent = fill.getAttribute('data-percent');
+                    fill.style.width = percent;
+                });
+            }, 300);
+        });
+
+        // 3. 可摺疊專案抽屜邏輯
+        function toggleDrawer(drawerId) {
+            const drawer = document.getElementById(drawerId);
+            const isOpen = drawer.classList.contains('open');
+            
+            // 關閉所有其他展開的抽屜，保持簡潔
+            document.querySelectorAll('.detail-drawer').forEach(d => {
+                if (d.id !== drawerId) {
+                    d.classList.remove('open');
+                    d.style.maxHeight = '0px';
+                }
+            });
+
+            if (isOpen) {
+                drawer.classList.remove('open');
+                drawer.style.maxHeight = '0px';
+            } else {
+                drawer.classList.add('open');
+                // 動態計算子元素高度以實現精確過渡
+                const contentHeight = drawer.querySelector('.drawer-content').scrollHeight;
+                drawer.style.maxHeight = (contentHeight + 80) + 'px'; // 額外 padding 高度
+                
+                // 平滑滾動到展開的卡片視角
+                setTimeout(() => {
+                    drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 200);
+            }
+        }
+    </script>
+</body>
+</html>
